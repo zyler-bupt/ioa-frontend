@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ACRG — A Platform for Aggregating Agent Capabilities and Computing Resources Globally</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="https://unpkg.com/vis-network/standalone/umd/vis-network.min.css" />
+  <link rel="stylesheet" href="vendor/vis-network/vis-network.min.css">
 </head>
 
 <body>
@@ -21,8 +21,14 @@
     <!-- 左侧：人机交互区域 -->
     <div class="left-section">
       <div class="interaction-panel">
-        <h2>Human-Machine Interaction</h2>
-        <p class="panel-description">Interactive dialog to query and manage agents. Click the button below to register new agents.</p>
+        <div class="interaction-heading">
+          <h2>Human-Machine Interaction</h2>
+          <nav class="mode-switch" aria-label="Backend mode">
+            <a href="?mock=0" data-mode="live" title="连接已配置的后端">Live</a>
+            <a href="?mock=1" data-mode="mock" title="仅在浏览器内模拟任务">Mock</a>
+          </nav>
+        </div>
+        <p class="panel-description" id="chatDescription">Interactive dialog to query and manage agents. Click the button below to register new agents.</p>
         
         <div class="chat-container">
           <div class="messages" id="messages"></div>
@@ -39,7 +45,7 @@
           </div>
         </div>
 
-        <a href="register.html" class="register-btn">+ Register Agent</a>
+        <a href="register.html" class="register-btn" data-keep-mode>+ Register Agent</a>
       </div>
     </div>
 
@@ -113,7 +119,8 @@
   </div>
 
   <!-- 脚本 -->
-  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <script src="js/ioa_user/mode.js"></script>
+  <script src="vendor/vis-network/vis-network.min.js"></script>
     
   <script src="js/ioa_user/core.js"></script>
   <script src="js/ioa_user/registry-loader.js"></script>
@@ -124,6 +131,7 @@
   <script src="js/ioa_user/topology/main.js"></script>
   <script src="js/ioa_user/discovery.js"></script>
   <script src="js/ioa_user/clusterMonitor.js"></script>
+  <script src="js/ioa_user/mock.js"></script>
   <script src="js/ioa_user/chat.js"></script>
 </body>
 

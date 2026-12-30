@@ -3,6 +3,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', async function() {
+  const { agentStorage } = window.ioaMode;
   const registerForm = document.getElementById('registerForm');
   const nodeSelect = document.getElementById('agentNodeId');
   const agentList = document.getElementById('agentList');
@@ -195,7 +196,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       return;
     }
     
-    // 保存到localStorage以供主页使用
+    // 保存到当前模式的存储以供主页使用
     const createdAt = Date.now();
     const discoveredId = registerForm.dataset.discoveredId;
     const toolList = parseToolList(agentData.capabilities);
@@ -219,11 +220,11 @@ document.addEventListener('DOMContentLoaded', async function() {
       createdAt
     };
     
-    // 将新Agent信息保存到localStorage
-    const newAgents = localStorage.getItem('newAgents');
+    // 将新Agent信息保存到当前模式的存储
+    const newAgents = agentStorage.getItem('newAgents');
     const agentsList = newAgents ? JSON.parse(newAgents) : [];
     agentsList.push(newAgent);
-    localStorage.setItem('newAgents', JSON.stringify(agentsList));
+    agentStorage.setItem('newAgents', JSON.stringify(agentsList));
 
     const updatedRegisteredAgents = addRegisteredAgent(newAgent);
     registeredAgents = updatedRegisteredAgents;
@@ -380,7 +381,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   function getLocalNewAgents() {
-    const stored = localStorage.getItem('newAgents');
+    const stored = agentStorage.getItem('newAgents');
     if (!stored) return [];
     try {
       const parsed = JSON.parse(stored);
@@ -391,7 +392,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   function loadRegisteredAgents() {
-    const stored = localStorage.getItem('registeredAgents');
+    const stored = agentStorage.getItem('registeredAgents');
     let storedAgents = [];
 
     if (stored) {
@@ -412,12 +413,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     const mergedAgents = mergeAgents(seedAgents, compatibleStoredAgents).map(normalizeAgentRecord);
     const deletedIds = getDeletedAgentIds();
     const filteredAgents = mergedAgents.filter(agent => !deletedIds.has(agent.id));
-    localStorage.setItem('registeredAgents', JSON.stringify(filteredAgents));
+    agentStorage.setItem('registeredAgents', JSON.stringify(filteredAgents));
     return filteredAgents;
   }
 
   function loadDiscoveredAgents(registeredList) {
-    const stored = localStorage.getItem('discoveredAgents');
+    const stored = agentStorage.getItem('discoveredAgents');
     let storedAgents = [];
 
     if (stored) {
@@ -452,7 +453,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       if (!agent) return false;
       return !registeredIds.has(agent.id);
     });
-    localStorage.setItem('discoveredAgents', JSON.stringify(mergedAgents));
+    agentStorage.setItem('discoveredAgents', JSON.stringify(mergedAgents));
     return filteredAgents;
   }
 
@@ -470,7 +471,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   function addRegisteredAgent(agent) {
-    const stored = localStorage.getItem('registeredAgents');
+    const stored = agentStorage.getItem('registeredAgents');
     let storedAgents = [];
     if (stored) {
       try {
@@ -508,7 +509,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         tools: Array.isArray(agent.tools) ? agent.tools : [],
         capabilities: Array.isArray(agent.capabilities) ? agent.capabilities : []
       });
-      localStorage.setItem('registeredAgents', JSON.stringify(mergedAgents.map(normalizeAgentRecord)));
+      agentStorage.setItem('registeredAgents', JSON.stringify(mergedAgents.map(normalizeAgentRecord)));
     }
     return mergedAgents.map(normalizeAgentRecord);
   }
@@ -750,7 +751,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   function getDeletedAgentIds() {
-    const stored = localStorage.getItem('deletedAgents');
+    const stored = agentStorage.getItem('deletedAgents');
     if (!stored) return new Set();
     try {
       const parsed = JSON.parse(stored);
@@ -761,7 +762,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   function saveDeletedAgentIds(ids) {
-    localStorage.setItem('deletedAgents', JSON.stringify(Array.from(ids)));
+    agentStorage.setItem('deletedAgents', JSON.stringify(Array.from(ids)));
   }
 
   function deleteAgents(agents) {
@@ -772,7 +773,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     ids.forEach(id => deletedIds.add(id));
     saveDeletedAgentIds(deletedIds);
 
-    const stored = localStorage.getItem('registeredAgents');
+    const stored = agentStorage.getItem('registeredAgents');
     let storedAgents = [];
     if (stored) {
       try {
@@ -782,16 +783,16 @@ document.addEventListener('DOMContentLoaded', async function() {
       }
     }
     storedAgents = storedAgents.filter(item => item && !ids.has(item.id));
-    localStorage.setItem('registeredAgents', JSON.stringify(storedAgents));
+    agentStorage.setItem('registeredAgents', JSON.stringify(storedAgents));
 
-    const newAgents = localStorage.getItem('newAgents');
+    const newAgents = agentStorage.getItem('newAgents');
     if (newAgents) {
       try {
         const parsed = JSON.parse(newAgents);
         const updated = Array.isArray(parsed) ? parsed.filter(item => item && !ids.has(item.id)) : [];
-        localStorage.setItem('newAgents', JSON.stringify(updated));
+        agentStorage.setItem('newAgents', JSON.stringify(updated));
       } catch (error) {
-        localStorage.setItem('newAgents', JSON.stringify([]));
+        agentStorage.setItem('newAgents', JSON.stringify([]));
       }
     }
 

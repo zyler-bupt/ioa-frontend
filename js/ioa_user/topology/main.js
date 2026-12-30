@@ -204,6 +204,8 @@ function initializeNetworkGraph() {
     if (!activeAgents.length) return;
     const randomAgent = activeAgents[Math.floor(Math.random() * activeAgents.length)];
     const originalNode = nodes.get(randomAgent.id);
+    // Extension nodes can be hidden or have no independent color style.
+    if (!originalNode?.color || originalNode.hidden || network.getSelectedNodes().includes(randomAgent.id)) return;
     const originalSize = originalNode.size;
     const originalColor = { ...originalNode.color, highlight: { ...originalNode.color.highlight } };
     const originalShadow = originalNode.shadow ? { ...originalNode.shadow } : { enabled: false };
@@ -216,7 +218,7 @@ function initializeNetworkGraph() {
         border: "#ffd700",
         highlight: { background: originalColor.background, border: "#000" },
       },
-      shadow: { enabled: true, color: "rgba(255, 215, 0, 0.45)", size: Math.max(12, originalShadow.size + 4), x: 0, y: 6 },
+      shadow: { enabled: true, color: "rgba(255, 215, 0, 0.45)", size: Math.max(12, (originalShadow.size || 0) + 4), x: 0, y: 6 },
     });
   
     setTimeout(() => {

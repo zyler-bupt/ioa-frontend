@@ -1,368 +1,105 @@
-# ACRG — A Platform for Aggregating Agent Capabilities and Computing Resources Globally - 前端应用
+# ACRG · 云边端多智能体协作前端
 
-## 概述
+在左侧提交任务，右侧查看候选 Agent 和匹配度，中间的拓扑图会高亮任务经过的节点。**Mock 模式**可以在本机演示整个流程，无需连接实验室网络或安装后端。
 
- ACRG 是一个基于 **WebSocket** 的实时多Agent系统前端应用，用于视频分析、事故检测和多模态信息提取。
+[下载源码 ZIP](https://github.com/zyler-bupt/ioa-frontend/archive/refs/heads/master.zip) · [启动 Mock](#启动-mock) · [接入后端](#接入后端) · [修改前端](#修改前端)
 
-## ✨ 核心特性
+![Mock 演示。左侧显示夜间道路关键帧，中间显示云边端路径，右侧选中 VideoAgent](docs/mock-demo.png)
 
-- 🚀 **WebSocket 实时通信** - 低延迟双向通信
-- 📊 **Discovery 面板** - 实时显示 Agent 路由和匹配度
-- 🎯 **流式处理** - 支持多阶段的实时消息推送
-- 🎨 **现代化 UI** - 响应式设计，美观的交互界面
-- 📱 **跨浏览器兼容** - 支持所有现代浏览器
-- 🔒 **安全支持** - HTTPS/WSS 加密连接
+## 启动 Mock
 
-## 🚀 快速开始
-
-### 前置要求
-
-- Node.js 或 Python (用于启动 HTTP 服务器)
-- 现代浏览器 (Chrome, Firefox, Safari, Edge)
-- 后端 FastAPI 应用正在运行
-
-### 安装和启动
+准备 Python 3.7 或更高版本及现代浏览器。前端使用原生 HTML、CSS 和 JavaScript，主页和注册页的拓扑库随仓库提供，无需运行 `npm install`。
 
 ```bash
-# 1. 进入项目目录
-cd /Users/fzhiyu/Downloads/Guardian_agent
-
-# 2. 启动前端服务器 (选择一种方式)
-# 方式 A: Python 内置服务器
-python3 -m http.server 8080
-
-# 方式 B: Node.js http-server (需要安装)
-# npm install -g http-server
-# http-server -p 8080
-
-# 3. 打开浏览器
-open http://localhost:8080
+git clone https://github.com/zyler-bupt/ioa-frontend.git
+cd ioa-frontend
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-### 后端要求
+如果下载了 ZIP，解压后在包含 `index.html` 的目录打开终端，只运行最后一行。Windows 可以用 `py -m http.server 8080 --bind 127.0.0.1`。
 
-确保后端 FastAPI 应用已实现：
+**启动后打开 [http://127.0.0.1:8080/?mock=1](http://127.0.0.1:8080/?mock=1)**，选择 **视频关键帧**，再点 **Send**。无需准备视频，左侧会显示示例帧，右侧会选中 `VideoAgent`。按 Ctrl+C 可停止服务。
 
-```python
-@app.websocket("/ws")
-async def ws_endpoint(ws: WebSocket):
-    # WebSocket 实现
-    pass
+> 地址中的 `127.0.0.1` 指向打开页面的那台电脑。分享时请发仓库链接或 ZIP，让对方在自己的电脑上启动。直接双击 HTML 可能导致浏览器拦截本地 JSON 请求。
 
-@app.get("/health")
-def health():
-    return {"ok": True}
+### 试试这些任务
 
-@app.get("/files/keyframes/{filename}")
-def get_keyframe(filename: str):
-    # 关键帧文件服务
-    pass
-```
+| 操作 | 可以看到的结果 |
+| --- | --- |
+| 选择「视频关键帧」并发送 | 内置道路示例的第 3 秒静帧、候选 Agent 和拓扑路径 |
+| 选择「风险报告」并发送 | 展开执行步骤，查看 `TrafficAgent` 和 `ReportAgent` 如何配合 |
+| 选择「天气查询」或输入「查看路况」 | 观察候选列表、选中节点和回答随任务切换 |
+| 点击回形针，选择本地视频，输入「提取第 1.5 秒的关键帧」 | 浏览器从所选文件实际截帧，点击图片可放大，按 Esc 关闭 |
+| 点击「Register Agent」进行注册，再返回主页 | 当前标签页内的模拟注册信息和拓扑变化 |
 
-## 📁 项目结构
+**Mock 的数据范围**　路由、评分、报告和天气均来自预设场景。附加视频后只在浏览器内截帧，默认取第 3 秒，超过时长时取接近结尾的帧。文件上限为 200 MiB，编码需受浏览器支持。Mock 不会上传文件、建立后端 WebSocket 连接、调用识别模型或发送告警。模拟注册记录使用 `sessionStorage`，与 Live 的 `localStorage` 分开。
 
-```
-Guardian_agent/
-├── index.html              # 主应用界面
-├── register.html           # Agent 注册页面
-├── test-backend.html       # 后端测试页面
-├── css/
-│   ├── style.css          # 主样式（已更新 WebSocket 样式）
-│   └── register-style.css  # 注册页面样式
-├── js/
-│   ├── ioa_user/          # IOA 前端逻辑
-│   │   ├── chat.js        # 聊天/WebSocket 核心逻辑
-│   │   ├── core.js        # 数据与常量
-│   │   ├── topology.js    # 拓扑图
-│   │   └── discovery.js   # Discovery 列表
-│   ├── ioa.js             # IOA 主逻辑
-│   ├── dag.js             # DAG 图表渲染
-│   ├── camera.js          # 摄像头控制
-│   ├── map.js             # 地图相关
-│   ├── curves.js          # 曲线图表
-│   ├── loadMonitor.js     # 负载监控
-│   ├── preventAutoRefresh.js  # 防自动刷新
-│   └── register.js        # 注册逻辑
-├── img/                    # 图片资源
-├── video/                  # 视频资源
-└── [文档文件]
-    ├── README.md           # 本文件
-    ├── WEBSOCKET_MIGRATION.md      # WebSocket 迁移指南
-    ├── DEPLOYMENT_GUIDE.md         # 部署指南
-    ├── IMPLEMENTATION_SUMMARY.md   # 实现总结
-    ├── QUICK_REFERENCE.md          # 快速参考
-    └── CHANGELOG.md                # 变更日志
-```
+## 接入后端
 
-## 🎯 使用流程
+[默认首页](http://127.0.0.1:8080/) 使用 **Live**。也可点左侧标题旁的 **Live / Mock** 切换。切换会重新加载页面并清空当前对话。
 
-### 1. 发送查询
-在左侧"Human-Machine Interaction"面板输入查询内容，例如：
-```
-分析视频文件 /path/to/video.mp4，提取事故类型和关键帧
-```
+1. 在 [chat.js](js/ioa_user/chat.js) 中将 `BACKEND_HTTP` 设为浏览器可访问的后端地址，包含协议、主机和端口。
+2. 检查后端是否允许前端来源。使用 HTTPS 提供页面时，后端需要支持 HTTPS 和 WSS。
+3. 发送文本后，在浏览器开发者工具的 Network 面板检查 `/ws`。附加视频时，前端先上传文件，再发送包含文件路径的任务。
 
-### 2. 实时监听处理过程
-系统会依次返回：
-- **Routing**: 候选 Agent 列表及匹配度
-- **Thought**: 路由选择的思考过程
-- **Status**: 处理执行状态
-- **Final**: 完整分析结果
+| 接口 | 前端约定 |
+| --- | --- |
+| `POST /upload/video` | 以表单字段 `file` 提交视频。成功时返回 `{"status":"ok","path":"/path/to/file.mp4"}` |
+| `WS /ws` | 发送 `run` 请求。响应包含相同的 `request_id`，客户端按 `type` 处理 `data` |
+| `GET /files/keyframes/{filename}` | 用于展示后端返回的关键帧路径 |
 
-### 3. 查看结果
-右侧"Discovery Process"面板显示：
-- 所有候选 Agent 及匹配度百分比
-- 选中的 Agent (高亮显示)
-- 完整的分析结果（事故类型、观察描述、关键帧等）
+一个纯文本请求如下。
 
-## 📊 主要组件
-
-### 左侧面板 - Human-Machine Interaction
-- 聊天消息区域
-- 用户输入框
-- 发送按钮
-- Agent 注册链接
-
-### 中间面板 - Network Topology & Resource View
-- 网络拓扑图表
-- 资源使用情况统计
-
-### 右侧面板 - Discovery Process
-- 候选 Agent 列表（实时更新）
-- 选中 Agent 显示
-- 匹配度统计
-
-## 🔌 WebSocket 协议
-
-### 请求格式
 ```json
 {
   "type": "run",
-  "request_id": "req_1673635200000_1",
-  "user_input": "用户查询内容",
+  "request_id": "req_001",
+  "user_input": "查询北京天气",
   "top_k": 5
 }
 ```
 
-### 响应类型
+有视频时增加 `uploaded_video_path` 字段。后端可发送 `ack`、`routing`、`thought`、`rewrite`、`status` 或 `log`，用 `final` 或 `error` 结束请求。Mock 复用同一套消息渲染逻辑。
 
-| 类型 | 用途 | 数据结构 |
-|------|------|---------|
-| `ack` | 连接确认 | 确认用户输入信息 |
-| `routing` | 路由信息 | 候选 Agent 列表 |
-| `thought` | 思考过程 | 路由决策描述 |
-| `rewrite` | 提示词重写 | 重写后的提示词 |
-| `status` | 状态更新 | 当前执行状态 |
-| `final` | 最终结果 | 完整分析结果 |
-| `error` | 错误信息 | 错误描述 |
+集群监控面板的负载、延迟和任务队列由前端模拟。Live 模式下的报警弹窗是界面提示，实际告警投递情况需向后端核实。
 
-详见 [QUICK_REFERENCE.md](QUICK_REFERENCE.md#websocket-消息格式速查)
+## 修改前端
 
-## 🔧 配置
+| 想修改的内容 | 入口 |
+| --- | --- |
+| 页面布局、样式和模式切换 | [index.html](index.html)、[style.css](css/style.css)、[mode.js](js/ioa_user/mode.js) |
+| 示例问题、路由规则、评分和回答 | [mock.js](js/ioa_user/mock.js) 中的 `catalog`、`scenarios` 和 `run` |
+| 对话、视频上传和结果渲染 | [chat.js](js/ioa_user/chat.js) |
+| 三层拓扑、路径高亮和集群监控 | [core.js](js/ioa_user/core.js)、[topology/](js/ioa_user/topology/)、[clusterMonitor.js](js/ioa_user/clusterMonitor.js) |
+| 候选列表和本地 Agent 数据 | [discovery.js](js/ioa_user/discovery.js)、[registry-loader.js](js/ioa_user/registry-loader.js)、[data/registry/](data/registry/) |
+| 注册表单及校验 | [register.html](register.html)、[register.js](js/register.js)、[register-style.css](css/register-style.css) |
 
-### 后端地址配置
+添加 Mock 场景时，在 `scenarios` 中设置关键词、候选 Agent、状态和回答。设定 `label` 与 `example` 后，欢迎区会生成示例按钮。候选名称要和 `catalog` 及拓扑中的 Agent 名称对应，才能同时更新右侧列表和路径高亮。
 
-编辑 `js/ioa_user/chat.js` 中的 `initWebSocket()` 函数：
+修改后可在 Mock 下依次运行视频、报告和天气示例。确认右侧选中项随任务变化，切回 Live 后不再显示模拟回答。若注册表为空，先检查静态服务器根目录下是否存在 `data/registry/`。
 
-```javascript
-function initWebSocket() {
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const wsUrl = `${protocol}//${window.location.host}/ws`;  // 默认使用当前地址
-  
-  // 或指定具体地址
-  // const wsUrl = 'ws://your-backend-server:8000/ws';
-  
-  ws = new WebSocket(wsUrl);
-  // ...
-}
-```
+### 算力拓扑数据工具
 
-### 样式定制
+独立的 [算力拓扑页面](compute-topology-render.html) 和 Node.js 脚本用于处理图快照、派生矩阵与 Neo4j 导入数据。运行 Mock 无需先生成矩阵。
 
-修改 `css/style.css` 中的颜色和布局变量。
-
-## 📚 文档
-
-| 文档 | 用途 |
-|------|------|
-| [WEBSOCKET_MIGRATION.md](WEBSOCKET_MIGRATION.md) | WebSocket 实现详情 |
-| [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) | 部署和配置指南 |
-| [IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md) | 技术实现总结 |
-| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | 快速参考卡片 |
-| [CHANGELOG.md](CHANGELOG.md) | 变更日志 |
-
-## 🐛 调试
-
-### 浏览器开发工具
-
-1. 打开 DevTools (F12 或 Cmd+Option+I)
-2. 查看 **Console** 标签了解日志信息
-3. 在 **Network** 标签过滤 `WS` 查看 WebSocket 消息
-4. 查看 **Elements** 标签审查 HTML 结构
-
-### 常见问题
-
-**Q: WebSocket 连接失败**
-- 检查后端是否运行
-- 确认防火墙设置
-- 查看浏览器控制台错误
-
-**Q: Discovery 列表不更新**
-- 检查 Elasticsearch 连接
-- 查看后端日志
-- 确认 RAG 检索模块配置
-
-**Q: 图片无法加载**
-- 确保关键帧文件存在
-- 检查 `/files/keyframes/` 路由
-- 验证文件权限
-
-详见 [DEPLOYMENT_GUIDE.md - 常见问题](DEPLOYMENT_GUIDE.md#常见问题)
-
-## 🌐 浏览器兼容性
-
-| 浏览器 | 最低版本 | 支持 |
-|--------|---------|------|
-| Chrome | 43+ | ✅ |
-| Firefox | 11+ | ✅ |
-| Safari | 10+ | ✅ |
-| Edge | 12+ | ✅ |
-| IE | 任何 | ❌ |
-
-## 📦 依赖
-
-前端不需要额外依赖，仅使用浏览器原生 API：
-- WebSocket API
-- Fetch API
-- DOM API
-- CSS3
-
-后端依赖参见后端项目说明。
-
-## 🔐 安全建议
-
-- 生产环境使用 HTTPS/WSS 加密连接
-- 实现消息验证机制
-- 配置 CORS 白名单
-- 启用速率限制
-- 定期更新依赖
-
-## 🚀 性能
-
-### 优化建议
-- 启用 Gzip 压缩
-- 使用 CDN 加速
-- 图片优化和懒加载
-- 代码分割和异步加载
-
-### 关键指标
-- 首次加载: < 2s
-- 首次交互: < 1s
-- WebSocket 延迟: < 10ms
-- 总执行时间: < 30s
-
-## 📈 特点对比
-
-### 相比 HTTP 轮询
-- ✅ 延迟降低 90%+ (推送 vs 轮询)
-- ✅ 资源占用降低 70%+ (单连接 vs 多连接)
-- ✅ 支持实时流式处理
-- ✅ 用户体验明显提升
-
-## 🎓 学习资源
-
-- [WebSocket 标准 (RFC 6455)](https://www.rfc-editor.org/rfc/rfc6455)
-- [MDN WebSocket 教程](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket)
-- [FastAPI WebSocket 文档](https://fastapi.tiangolo.com/advanced/websockets/)
-
-## 🤝 贡献
-
-欢迎提交 Issue 和 Pull Request！
-
-## 📄 许可证
-
-[MIT License](LICENSE)
-
-## 📞 联系方式
-
-如有问题，请：
-1. 查看文档
-2. 检查浏览器控制台日志
-3. 使用开发工具调试
-4. 参考后端日志
-
-## 🎯 前景规划
-
-计划中的功能：
-- [ ] 自动重连机制
-- [ ] 离线消息缓存
-- [ ] 执行进度条
-- [ ] 对话历史保存
-- [ ] 消息搜索
-- [ ] 结果导出 (PDF/JSON)
-- [ ] 深色/浅色主题
-- [ ] 多语言支持
-- [ ] 语音输入
-- [ ] 实时协作
-
-## 📊 项目统计
-
-- 代码行数: 1000+
-- 函数数量: 30+
-- CSS 类: 50+
-- 文档文件: 7+
-- 支持浏览器: 4+
-- 响应时间: < 100ms
-
-## ✅ 质量保证
-
-- [x] 完整的功能实现
-- [x] 全面的错误处理
-- [x] 详尽的文档
-- [x] 跨浏览器测试
-- [x] 性能优化
-- [x] 安全加固
-
-## 🎉 致谢
-
-感谢所有使用和反馈的用户！
-
-## 🕸️ 算力网络图数据化（GraphSnapshot + MatrixBundle）
-
-仓库已提供云边端算力拓扑的结构化数据样例与派生矩阵：
-
-- `data/compute_topology/graph_snapshot.sample.json`
-- `data/compute_topology/matrix_bundle.sample.json`
-- `schemas/compute_topology/graph_snapshot.schema.json`
-- `schemas/compute_topology/matrix_bundle.schema.json`
-- `scripts/compute_topology/build_matrix_bundle.js`
-- `scripts/compute_topology/validate_topology_data.js`
-- `scripts/compute_topology/export_neo4j_bundle.js`
-- `docs/compute_topology_neo4j.md`
-
-常用命令：
+[数据模型](docs/compute_topology_data_model.md) · [渲染映射](docs/compute_topology_render_mapping.md) · [Neo4j 导入](docs/compute_topology_neo4j.md)
 
 ```bash
-# 从 GraphSnapshot 生成 MatrixBundle
+# 从图快照生成新矩阵，保留原样例
 node scripts/compute_topology/build_matrix_bundle.js \
-  data/compute_topology/graph_snapshot.sample.json \
-  data/compute_topology/matrix_bundle.sample.json
+  data/compute_topology/graph_snapshot.sample.json matrix.local.json
 
-# 一致性校验（结构、指标、矩阵）
+# 校验图和新矩阵
 node scripts/compute_topology/validate_topology_data.js \
-  data/compute_topology/graph_snapshot.sample.json \
-  data/compute_topology/matrix_bundle.sample.json
+  data/compute_topology/graph_snapshot.sample.json matrix.local.json
 
-# 导出 Neo4j 导入包（CSV + Cypher）
+# 导出 Neo4j 导入包
 node scripts/compute_topology/export_neo4j_bundle.js \
-  data/compute_topology/graph_snapshot.sample.json \
-  data/compute_topology/neo4j_bundle
+  data/compute_topology/graph_snapshot.sample.json neo4j.local
 ```
 
----
+当前示例图有 12 个节点，仓库原有矩阵的索引有 13 项。重新生成矩阵能对齐维度。校验器还要求至少一个孤立节点，当前示例图不满足这一条件。
 
-**最后更新**: 2026-03-27  
-**版本**: 1.0  
-**状态**: ✅ 生产就绪
+### 第三方依赖
 
-欢迎使用 Guardian Agent 前端应用！ 🚀
+主页和注册页使用 [vis-network 10.3.18](https://www.npmjs.com/package/vis-network/v/10.3.18) 的本地 standalone UMD 脚本与样式。上游提供 [MIT](vendor/vis-network/LICENSE-MIT) 和 [Apache 2.0](vendor/vis-network/LICENSE-APACHE-2.0) 双许可。

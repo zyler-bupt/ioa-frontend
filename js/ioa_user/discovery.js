@@ -3,7 +3,7 @@
  * - Discovery 列表渲染（右侧卡片）
  * - Selected Agents 列表维护
  * - 后端 candidates 渲染（updateDiscoveryListFromBackend）
- * - loadNewAgents（从 localStorage 加载并更新拓扑）
+ * - loadNewAgents（加载当前模式下注册的 Agent 并更新拓扑）
  *
  * ✅ 新增：
  * 1) “匹配度”展示为：包含网络拥塞后的总分百分比（final_pct 优先）
@@ -13,6 +13,7 @@
  */
 
 (function () {
+  const { agentStorage } = window.ioaMode;
     // 保险：如果 core.js 还没初始化，就给一个默认壳
     window.appState = window.appState || {
       selectedAgents: [],
@@ -92,7 +93,7 @@
   }
 
   function getStoredNewAgents() {
-    const raw = localStorage.getItem("newAgents");
+    const raw = agentStorage.getItem("newAgents");
     if (!raw) return [];
     try {
       const parsed = JSON.parse(raw);
@@ -389,9 +390,9 @@
   
     }
   
-    // ========== localStorage 新增 agent ==========
+    // ========== 新注册的 Agent ==========
     function loadNewAgents() {
-      const newAgentsData = localStorage.getItem("newAgents");
+      const newAgentsData = agentStorage.getItem("newAgents");
       if (!newAgentsData) return;
 
       try {
@@ -432,8 +433,8 @@
         // 更新统计
         window.initializeStats?.();
   
-        // 清掉缓存
-        localStorage.removeItem("newAgents");
+        // Live consumes the registration queue. Mock keeps it until the tab closes.
+        if (!window.ioaMode.mock) agentStorage.removeItem("newAgents");
   
         // 重新渲染 Discovery（仅列表数据，不注入拓扑基线）
         if (window.registryLoadError) {
@@ -444,7 +445,7 @@
           renderDiscoveryList(getDiscoverySourceAgents());
         }
   
-        console.log("Loaded", newAgents.length, "new agents from localStorage");
+        console.log("Loaded", newAgents.length, "new agents");
       } catch (e) {
         console.error("Error loading new agents:", e);
       }

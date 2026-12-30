@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Register New Agent - IOA</title>
   <link rel="stylesheet" href="css/register-style.css">
-  <link rel="stylesheet" href="https://unpkg.com/vis-network/standalone/umd/vis-network.min.css">
+  <link rel="stylesheet" href="vendor/vis-network/vis-network.min.css">
 </head>
 
 <body>
@@ -102,7 +102,7 @@
         </div>
 
         <div class="form-actions">
-          <a href="index.html" class="btn-secondary">Cancel</a>
+          <a href="index.html" class="btn-secondary" data-keep-mode>Cancel</a>
           <button type="submit" class="btn-primary">Register Agent</button>
         </div>
       </form>
@@ -117,7 +117,8 @@
     </section>
   </div>
 
-  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <script src="js/ioa_user/mode.js"></script>
+  <script src="vendor/vis-network/vis-network.min.js"></script>
   <script src="js/ioa_user/core.js"></script>
   <script src="js/ioa_user/registry-loader.js"></script>
   <script src="js/ioa_user/topology/constants.js"></script>

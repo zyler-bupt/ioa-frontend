@@ -138,10 +138,72 @@ header {
   border: 1px solid #e0e0e0;
 }
 
+.interaction-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+
 .interaction-panel h2 {
   font-size: 1.3em;
   color: #1a73e8;
-  margin-bottom: 8px;
+}
+
+.mode-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: #edf2f8;
+}
+
+.mode-switch a,
+.mock-examples button {
+  padding: 5px 10px;
+  border-radius: 6px;
+  line-height: 1.4;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  text-decoration: none;
+}
+
+.mode-switch a[aria-current] {
+  background: #fff;
+  color: #145aba;
+  box-shadow: 0 1px 3px #17376526;
+}
+
+.mode-switch a[data-mode="mock"][aria-current] {
+  background: #1759b2;
+  color: white;
+}
+
+.mock-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.mock-examples button {
+  color: #145aba;
+  background: #f4f8ff;
+  border: 1px solid #c7dafb;
+  cursor: pointer;
+}
+
+.mock-examples button:hover,
+.mode-switch a:not([aria-current]):hover {
+  background: #dceaff;
+}
+
+#sendButton:disabled {
+  opacity: .65;
+  cursor: progress;
 }
 
 .panel-description {
@@ -524,6 +586,7 @@ header {
 
 #userInput {
   flex: 1;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid #ddd;
   border-radius: 6px;
@@ -1396,7 +1459,7 @@ header {
 }
 
 .agent-card-info {
-  flex: 0 1 60%;
+  flex: 1 1 60%;
   min-width: 0;
   overflow: hidden;
 }
@@ -1412,6 +1475,8 @@ header {
 }
 
 .agent-card-type {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 0.7em;
   color: #666;
   display: inline-block;
@@ -1422,8 +1487,6 @@ header {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.3px;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
 }
 
 .agent-card-type.agent {
@@ -1902,7 +1965,7 @@ header {
 }
 
 .trace-step-media img {
-  max-width: 220px;
+  max-width: min(100%, 320px);
   max-height: 160px;
   border-radius: 6px;
   border: 1px solid #e5e7eb;

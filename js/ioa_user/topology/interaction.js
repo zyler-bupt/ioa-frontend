@@ -318,7 +318,8 @@ function startPinnedEdgeBlink(intervalMs) {
 function buildPinnedNodeUpdate(nodeId, node) {
   const layer = getPinnedNodeLayer(nodeId, node);
   const baseStyle = getNodeStyleForLayer(layer);
-  const highlightSize = Math.max(baseStyle.size * 1.8, baseStyle.size + 10);
+  // Small extension icons sit beside their host. Keep them clear of its label.
+  const highlightSize = node.extensionFor ? 20 : Math.max(baseStyle.size * 1.8, baseStyle.size + 10);
   const background = node?.color?.background || "#1d3f8f";
   return {
     id: nodeId,
@@ -484,7 +485,7 @@ function saveFlowNodeState(nodeIds, nodes) {
       if (agent) {
         const layer = agent.layer || "edge";
         const style = getNodeStyleForLayer(layer);
-        baseState.size = style.size;
+        baseState.size = pinnedNodeOriginals.get(nodeId)?.size ?? style.size;
         baseState.borderWidth = style.borderWidth;
         baseState.shadow = {
           enabled: true,

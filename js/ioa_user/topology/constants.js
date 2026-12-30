@@ -33,7 +33,8 @@ const extensionVisibilityByAnchor = new Map([
 ]);
 
 function readLocalNewAgents() {
-  const raw = localStorage.getItem("newAgents");
+  const { agentStorage } = window.ioaMode;
+  const raw = agentStorage.getItem("newAgents");
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);

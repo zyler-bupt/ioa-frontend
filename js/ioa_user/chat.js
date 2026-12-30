@@ -8,6 +8,7 @@
 
 (function () {
   function initializeChatSystem() {
+    const { mock } = window.ioaMode;
     const userInput = document.getElementById("userInput");
     const sendButton = document.getElementById("sendButton");
     const fileInput = document.getElementById("fileInput");
@@ -41,6 +42,11 @@
     function resolveBackendUrl(maybePathOrUrl) {
       const s = String(maybePathOrUrl || "").trim();
       if (!s) return "";
+      if (mock) {
+        if (s.startsWith("data:image/")) return s;
+        const local = new URL(s, document.baseURI);
+        return local.origin === location.origin ? local.href : "";
+      }
       if (s.startsWith("data:")) return s;
       if (/^https?:\/\//i.test(s)) return s;
       if (s.startsWith("/")) return BACKEND_ORIGIN + s;
@@ -149,7 +155,7 @@
     // --------------------------------
     // Streaming UI helpers
     // --------------------------------
-    const STREAM_SPEED = { slow: 100, fast: 60 };
+    const STREAM_SPEED = mock ? { slow: 14, fast: 12 } : { slow: 100, fast: 60 };
     const streamTimers = new WeakMap();
 
     function streamText(target, text, speed = STREAM_SPEED.slow) {
@@ -208,7 +214,7 @@
       box.appendChild(valueSpan);
       container.appendChild(box);
 
-      streamText(valueSpan, valueText, speed);
+      return streamText(valueSpan, valueText, speed);
     }
 
     function appendExecutionTime(container, timeValue) {
@@ -345,6 +351,7 @@
     // Send message
     // --------------------------------
     async function sendMessage() {
+      if (sendButton.disabled) return;
       const text = userInput.value.trim();
       if (!text && !pendingFile) return;
 
@@ -364,6 +371,20 @@
       clearPendingFile();
 
       const messageText = text || (fileToSend ? `[File] ${fileToSend.name}` : "");
+      if (mock) {
+        sendButton.disabled = true;
+        try {
+          // Each demo should show only the agents involved in its own scenario.
+          window.appState.selectedAgents = [];
+          window.updateSelectedAgentsList();
+          window.clearPinnedTopologyAgents();
+          await runTask(text, { file: fileToSend });
+        } finally {
+          sendButton.disabled = false;
+        }
+        return;
+      }
+
       let uploadedVideoPath = null;
 
       if (fileToSend) {
@@ -387,7 +408,7 @@
         }
       }
 
-      callBackendAPI(messageText, uploadedVideoPath ? { uploadedVideoPath } : {});
+      runTask(messageText, { uploadedVideoPath });
     }
 
     // --------------------------------
@@ -440,13 +461,13 @@
       return wsReadyPromise;
     }
 
-    async function callBackendAPI(userInputText, options = {}) {
+    async function runTask(userInputText, options) {
       const { uploadedVideoPath } = options;
 
       const loadingDiv = document.createElement("div");
       loadingDiv.className = "message assistant";
       loadingDiv.id = "loading-message";
-      loadingDiv.innerHTML = "🔄 正在建立实时连接...";
+      loadingDiv.textContent = mock ? "正在准备本地模拟…" : "🔄 正在建立实时连接...";
       messages.appendChild(loadingDiv);
       messages.scrollTop = messages.scrollHeight;
 
@@ -575,23 +596,10 @@
       };
 
       try {
-        const socket = await ensureWSConnection();
-        const requestId = `req_${Date.now()}`;
-
-        const handleMessage = (ev) => {
-          let msg;
-          try {
-            msg = JSON.parse(ev.data);
-          } catch (e) {
-            console.warn("[WS] 非JSON消息：", ev.data);
-            return;
-          }
-          if (msg.request_id !== requestId) return;
-
-          console.log(`[WS] ${msg.type}`, msg.data);
-
+        const handleMessage = (msg) => {
           if (msg.type === "ack") {
-            if (!progressContent) loadingDiv.innerHTML = "✅ 服务器已确认，正在调度 Agent...";
+            if (!progressContent) loadingDiv.textContent = mock
+              ? "正在匹配本地示例…" : "✅ 服务器已确认，正在调度 Agent...";
             return;
           }
 
@@ -652,6 +660,7 @@
 
           if (msg.type === "final") {
             progressQueue = progressQueue.then(() => {
+              loadingDiv.removeAttribute("id");
               if (spinnerRow) {
                 spinnerRow.remove();
                 spinnerRow = null;
@@ -684,7 +693,7 @@
                 triggerFlow(stepAgents[0] || finalSelected, { force: true });
               }
 
-              processBackendResponse(msg.data, {
+              return processBackendResponse(msg.data, {
                 formatMultilineText,
                 createAssistantMessage,
                 appendStreamBlock,
@@ -692,7 +701,6 @@
                 resolveBackendUrl,
               });
             });
-            socket.removeEventListener("message", handleMessage);
             return;
           }
 
@@ -704,11 +712,32 @@
             errorDiv.innerHTML = `❌ 后端错误: ${escapeHtml(message)}`;
             messages.appendChild(errorDiv);
             messages.scrollTop = messages.scrollHeight;
-            socket.removeEventListener("message", handleMessage);
           }
         };
 
-        socket.addEventListener("message", handleMessage);
+        if (mock) {
+          await window.ioaMock.run(userInputText, options.file, handleMessage);
+          await progressQueue;
+          return;
+        }
+
+        const socket = await ensureWSConnection();
+        const requestId = `req_${Date.now()}`;
+        const receive = (ev) => {
+          let msg;
+          try {
+            msg = JSON.parse(ev.data);
+          } catch {
+            console.warn("[WS] 非JSON消息：", ev.data);
+            return;
+          }
+          if (msg.request_id !== requestId) return;
+          if (msg.type === "final" || msg.type === "error") {
+            socket.removeEventListener("message", receive);
+          }
+          handleMessage(msg);
+        };
+        socket.addEventListener("message", receive);
 
         const payload = {
           type: "run",
@@ -719,12 +748,17 @@
         if (uploadedVideoPath) payload.uploaded_video_path = uploadedVideoPath;
 
         console.log("[WS send] payload:", payload);
-        socket.send(JSON.stringify(payload));
+        try {
+          socket.send(JSON.stringify(payload));
+        } catch (error) {
+          socket.removeEventListener("message", receive);
+          throw error;
+        }
       } catch (error) {
         if (loadingDiv) loadingDiv.remove();
         const errorDiv = document.createElement("div");
         errorDiv.className = "message assistant";
-        errorDiv.innerHTML = `❌ 连接失败: ${escapeHtml(error.message)}`;
+        errorDiv.textContent = `❌ ${mock ? "本地模拟失败" : "连接失败"}: ${error.message}`;
         messages.appendChild(errorDiv);
         messages.scrollTop = messages.scrollHeight;
       }
@@ -735,8 +769,6 @@
     // --------------------------------
     function processBackendResponse(data, helpers) {
       const { createAssistantMessage, appendStreamBlock, appendExecutionTime, resolveBackendUrl } = helpers;
-
-      console.log("Backend response:", data);
 
       if (data.status === "error" || (data.status && data.status !== "ok" && data.status !== "success")) {
         displayMessage("❌ 后端返回错误状态", "assistant");
@@ -901,13 +933,14 @@
 
         const header = document.createElement("div");
         const headerStrong = document.createElement("strong");
-        headerStrong.textContent = "📋 分析结果:";
+        headerStrong.textContent = mock ? "模拟结果 · Mock" : "📋 分析结果:";
         header.appendChild(headerStrong);
         answerDiv.appendChild(header);
       }
 
+      let answerStream;
       if (answerText && answerDiv) {
-        appendStreamBlock(answerDiv, "📌 结果:", answerText, 60);
+        answerStream = appendStreamBlock(answerDiv, "📌 结果:", answerText);
         hasAnswer = true;
       }
 
@@ -920,7 +953,7 @@
         }
       }
 
-      if (hasAnswer && answerDiv) {
+      if (!mock && hasAnswer && answerDiv) {
         const executionTime = data.execution_time || (data.result && data.result.execution_time) || "N/A";
         appendExecutionTime(answerDiv, executionTime);
         openAlertModal({
@@ -956,6 +989,7 @@
       }
 
       messages.scrollTop = messages.scrollHeight;
+      return answerStream;
     }
 
     // --------------------------------
@@ -963,7 +997,7 @@
     // --------------------------------
     sendButton.addEventListener("click", sendMessage);
     userInput.addEventListener("keypress", (e) => {
-      if (e.key === "Enter") sendMessage();
+      if (e.key === "Enter" && !e.isComposing) sendMessage();
     });
 
     if (fileButton && fileInput) {
@@ -1016,6 +1050,25 @@
     // --------------------------------
     // Welcome
     // --------------------------------
+    if (mock) {
+      const welcome = createAssistantMessage();
+      welcome.textContent = "选择示例填入问题，或附加本地视频后点击 Send。";
+      const examples = document.createElement("div");
+      examples.className = "mock-examples";
+      for (const { label, example } of window.ioaMock.examples) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", () => {
+          userInput.value = example;
+          userInput.focus();
+        });
+        examples.appendChild(button);
+      }
+      welcome.appendChild(examples);
+      return;
+    }
+
     displayMessage(
       "👋 欢迎使用 IOA 平台！\n\n• 使用<strong>Discovery Process</strong>来搜索和选择 Agent\n• 点击<strong>Register Agent</strong>注册新的 Agent\n• 在此与 Orchestrator Agent 进行交互",
       "assistant"
